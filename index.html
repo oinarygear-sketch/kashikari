@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>貸し借り表</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="貸し借り">
+<meta name="theme-color" content="#ff7aa8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff4f7,#2a1820);--card:light-dark(#fff,#3a2430);--ink:light-dark(#3b2a33,#fbeef3);--mute:light-dark(#9a7f8c,#c9a9b8);--pink:#ff7aa8;--yel:#ffd84d;--mint:#3ccf9a;--soft:light-dark(#ffe3ec,#4a2d3b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN",system-ui,sans-serif;font-weight:500;overflow-x:clip;padding:16px 14px calc(32px + env(safe-area-inset-bottom))}
+main{max-width:520px;margin:0 auto;display:grid;gap:16px}
+.card{background:var(--card);border-radius:28px;padding:20px;box-shadow:0 6px 0 light-dark(#ffd0de,#1d1016)}
+h2{font-size:18px;font-weight:800;margin:0 0 12px}
+button,input{font:inherit;font-size:16px;color:inherit}
+button{min-height:48px;border-radius:999px;border:0;padding:0 18px;font-weight:800;cursor:pointer;transition:transform .1s}
+button:active{transform:scale(.96)}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>#gate{max-width:420px;margin:12vh auto 0;text-align:center}#gate h1{font-size:34px;font-weight:800;color:var(--pink);margin:0 0 8px}#gate input{width:100%;min-height:52px;border:0;border-radius:16px;background:var(--soft);padding:0 16px;margin:14px 0 10px;text-align:center}#gate button{width:100%;background:var(--pink);color:#fff}</style>
+<section id="gate" class="card" hidden><h1>貸し借り表</h1><p>合言葉を入れてね</p><form id="gform"><input id="gkey" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="合言葉"><button type="submit">ひらく</button></form><p class="hint" id="gmsg"></p></section>
+<main id="app" hidden>
+<style>
+#hero{background:var(--pink);color:#fff;text-align:center;padding:26px 20px 22px;box-shadow:0 6px 0 #e85b8d}
+#hero .t{font-size:15px;font-weight:700;opacity:.95}
+#remain{font-size:52px;line-height:1.1;font-weight:800;margin:2px 0 14px}
+.bar{height:18px;background:rgba(255,255,255,.35);border-radius:999px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--yel);border-radius:999px;transition:width .5s}
+.pct{font-size:14px;margin-top:8px;font-weight:700}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.figs div{background:var(--card);border-radius:20px;padding:12px 8px;text-align:center;box-shadow:0 4px 0 light-dark(#ffd0de,#1d1016)}
+.figs span{display:block;font-size:13px;color:var(--mute)}
+.figs b{font-size:17px;font-weight:800}
+#month{background:var(--yel);color:#4a3a00;border-radius:22px;padding:14px 18px;text-align:center;font-weight:700;box-shadow:0 4px 0 #e8bf2a}
+#month b{font-size:18px}
+#status{font-size:13px;color:var(--mute);text-align:center}
+#status:empty{display:none}
+</style>
+<div id="hero" class="card">
+  <div class="t">のこり</div>
+  <div id="remain" class="num">—</div>
+  <div class="bar"><i id="barfill"></i></div>
+  <div class="pct num" id="pct">よみこみ中…</div>
+</div>
+<div class="figs">
+  <div><span>貸した合計</span><b id="fTotal" class="num">—</b></div>
+  <div><span>返してもらった</span><b id="fPaid" class="num">—</b></div>
+  <div><span>完済めやす</span><b id="fEta" class="num">—</b></div>
+</div>
+<div id="month">—</div>
+<div id="status"></div>
+
+<style>
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.seg button{background:var(--soft);color:var(--ink)}
+#tPay[aria-pressed=true]{background:var(--mint);color:#fff}
+#tLoan[aria-pressed=true]{background:var(--pink);color:#fff}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+label{display:block;font-size:13px;color:var(--mute);margin-bottom:10px;font-weight:700}
+label input{display:block;width:100%;margin-top:4px;min-height:48px;padding:8px 14px;border:0;border-radius:16px;background:var(--soft)}
+#amt{font-size:22px;font-weight:800}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+#save{background:var(--ink);color:var(--card);flex:1}
+#cancel{background:var(--soft);color:var(--ink)}
+#del{background:#ff5a5a;color:#fff}
+.hint{font-size:13px;color:var(--mute);margin:8px 0 0;text-align:center}
+.hint:empty{display:none}
+</style>
+<section class="card" id="formSec">
+  <h2 id="formTitle">きろくする</h2>
+  <form id="f" autocomplete="off">
+    <div class="seg">
+      <button type="button" id="tPay" aria-pressed="true">返してもらった</button>
+      <button type="button" id="tLoan" aria-pressed="false">貸した</button>
+    </div>
+    <label>金額（円）<input id="amt" inputmode="numeric" pattern="[0-9,]*" required placeholder="13000"></label>
+    <div class="row">
+      <label>日付<input id="date" type="date" required></label>
+      <label>メモ<input id="note" maxlength="60" placeholder="12月分 など"></label>
+    </div>
+    <div class="acts">
+      <button id="save" type="submit">きろく</button>
+      <button id="cancel" type="button" hidden>やめる</button>
+      <button id="del" type="button" hidden>削除</button>
+    </div>
+    <p class="hint" id="fmsg"></p>
+  </form>
+</section>
+
+<style>
+#list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+#list li{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:18px;background:var(--soft)}
+#list li[data-id]{cursor:pointer}
+#list .ic{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px}
+#list .ic.p{background:var(--mint)}#list .ic.l{background:var(--pink)}
+#list .m{flex:1}
+#list .n{display:block;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#list .d{font-size:13px;color:var(--mute)}
+#list .a{font-weight:800}
+#list .auto{opacity:.6}
+.more{display:block;margin:10px auto 0;background:transparent;color:var(--mute);min-height:44px}
+</style>
+<section class="card">
+  <h2>りれき</h2>
+  <ul id="list"></ul>
+  <button class="more" id="more" type="button" hidden>もっと見る</button>
+</section>
+
+<style>
+details.card{padding:6px 20px}
+summary{min-height:48px;display:flex;align-items:center;font-weight:800;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"＋";margin-left:auto;color:var(--pink)}
+details[open] summary::after{content:"－"}
+details[open]{padding-bottom:18px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 4px;text-align:right}
+th{font-size:12px;color:var(--mute);font-weight:700}
+td{border-top:2px dotted var(--soft)}
+th:first-child,td:first-child{text-align:left}
+.plus{color:var(--mint);font-weight:800}.minus{color:#ff5a5a;font-weight:800}
+.rec{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 8px;padding:10px 12px 4px;background:var(--soft);border-radius:18px;margin-bottom:8px}
+.rec label input{background:var(--card)}
+.rec button{grid-column:span 2;background:transparent;color:var(--mute);min-height:40px}
+#addRec{background:var(--soft);color:var(--ink)}
+#saveCfg{background:var(--ink);color:var(--card);flex:1}
+</style>
+<details class="card">
+  <summary>月ごとの過不足</summary>
+  <div class="scroll"><table class="num">
+    <thead><tr><th>月</th><th>貸し</th><th>予定</th><th>返済</th><th>累計</th></tr></thead>
+    <tbody id="mBody"></tbody>
+  </table></div>
+  <p class="hint">＋は前払い、−は不足</p>
+</details>
+
+<details class="card" id="cfgBox">
+  <summary>せってい</summary>
+  <div class="row">
+    <label>毎月の予定返済額<input id="cTarget" inputmode="numeric"></label>
+    <label>返済の開始月<input id="cStart" type="month"></label>
+  </div>
+  <p class="hint" style="text-align:left;margin:0 0 8px">毎月の立替（終了月が空なら続く）</p>
+  <div id="recs"></div>
+  <div class="acts" style="margin-top:8px">
+    <button id="addRec" type="button">＋ 追加</button>
+    <button id="saveCfg" type="button">保存</button>
+  </div>
+  <p class="hint" id="cmsg"></p>
+</details>
+</main>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const yen=n=>(n<0?'−':'')+'¥'+Math.abs(Math.round(n)).toLocaleString('ja-JP');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const curYM=()=>today().slice(0,7);
+const months=(a,b)=>{const r=[];if(!a||!b)return r;let[y,m]=a.split('-').map(Number);const[by,bm]=b.split('-').map(Number);while(y<by||(y===by&&m<=bm)){r.push(y+'-'+pad(m));if(++m>12){m=1;y++}if(r.length>600)break}return r};
+const DEF={target:13000,start:'2026-11',recurring:[]};
+const toInt=v=>{const n=parseInt(String(v).replace(/[^\d]/g,''),10);return Number.isFinite(n)?n:0};
+const md=s=>{const[,m,d]=String(s).split('-');return m?`${+m}/${+d}`:s};
+
+const API='https://shabbezdhvxlpfadojuz.supabase.co/rest/v1/rpc/',PK='sb_publishable_inqj0-Q2wF-lIgg7FsZ8dQ_TLw8YJI3';
+let KEY='';
+async function rpc(f,b){const r=await fetch(API+f,{method:'POST',headers:{apikey:PK,'Content-Type':'application/json'},body:JSON.stringify({p_key:KEY,...b})});const t=await r.text();if(!r.ok){const e=new Error(r.status===401?'合言葉がちがいます':'通信エラー('+r.status+')');e.status=r.status;throw e}return t?JSON.parse(t):null}
+let db=null,entries=null,cfg=null,cfgLoaded=false,type='pay',editing=null,delArm=false,showAll=false;
+
+function allRows(){
+  const c=cfg||DEF,rows=(entries||[]).slice(),now=curYM();
+  for(const r of c.recurring||[]){
+    const end=r.end&&r.end<now?r.end:now;
+    for(const m of months(r.start,end))rows.push({auto:true,type:'loan',amount:toInt(r.amount),date:m+'-01',note:(r.name||'立替')+'（毎月）'});
+  }
+  return rows.sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
+}
+
+function render(){
+  if(entries===null)return;
+  const c=cfg||DEF,rows=allRows(),now=curYM();
+  let lent=0,paid=0;for(const r of rows){if(r.type==='loan')lent+=r.amount;else paid+=r.amount}
+  const rem=lent-paid;
+  $('remain').textContent=yen(rem);
+  const p=lent?Math.min(100,paid/lent*100):0;
+  $('barfill').style.width=p.toFixed(1)+'%';
+  $('pct').textContent=rem<=0?'完済おめでとう！':`${p.toFixed(0)}% 返したよ`;
+  $('fTotal').textContent=yen(lent);$('fPaid').textContent=yen(paid);
+  const monthlyRec=(c.recurring||[]).filter(r=>!r.end||r.end>=now).reduce((s,r)=>s+toInt(r.amount),0);
+  const net=toInt(c.target)-monthlyRec;
+  if(rem<=0)$('fEta').textContent='完済';
+  else if(net<=0)$('fEta').textContent='—';
+  else{const n=Math.ceil(rem/net);const d=new Date();d.setMonth(d.getMonth()+n);$('fEta').textContent=`${String(d.getFullYear()).slice(2)}年${d.getMonth()+1}月`;}
+  const ms=months(c.start,now),byM={};
+  for(const r of rows){const k=r.date.slice(0,7);(byM[k]??={loan:0,pay:0})[r.type==='loan'?'loan':'pay']+=r.amount}
+  const firstM=[c.start,...Object.keys(byM)].filter(Boolean).sort()[0]||now;
+  let cum=0;const out=[];
+  for(const m of months(firstM,now)){const v=byM[m]||{loan:0,pay:0},t=ms.includes(m)?toInt(c.target):0;cum+=v.pay-t;out.push({m,v,t,cum})}
+  $('mBody').innerHTML=out.reverse().map(o=>`<tr><td>${+o.m.slice(5)}月</td><td>${o.v.loan?yen(o.v.loan):''}</td><td>${o.t?yen(o.t):''}</td><td>${o.v.pay?yen(o.v.pay):''}</td><td class="${o.cum>0?'plus':o.cum<0?'minus':''}">${o.cum>0?'＋':''}${yen(o.cum)}</td></tr>`).join('');
+  const cm=byM[now]||{pay:0},tg=ms.includes(now)?toInt(c.target):0,left=Math.max(0,tg-cm.pay);
+  $('month').innerHTML=tg?(left?`今月あと <b class="num">${yen(left)}</b>（${yen(cm.pay)} / ${yen(tg)}）`:`今月ぶんはOK！ <b class="num">${yen(cm.pay)}</b>`):'今月の予定はなし';
+  const shown=showAll?rows:rows.slice(0,8);
+  $('list').innerHTML=shown.map(r=>`<li ${r.auto?'class="auto"':`data-id="${esc(r.id)}"`}><span class="ic ${r.type==='loan'?'l':'p'}">${r.type==='loan'?'貸':'返'}</span><span class="m"><span class="n">${esc(r.note||(r.type==='loan'?'貸した':'返してもらった'))}</span><span class="d">${esc(md(r.date))}</span></span><span class="a num">${yen(r.amount)}</span></li>`).join('')||'<li><span class="d">まだ記録がないよ</span></li>';
+  $('more').hidden=showAll||rows.length<=8;
+}
+
+function setType(t){type=t;$('tPay').setAttribute('aria-pressed',t==='pay');$('tLoan').setAttribute('aria-pressed',t==='loan')}
+function resetForm(){editing=null;delArm=false;$('f').reset();$('date').value=today();setType('pay');$('formTitle').textContent='きろくする';$('save').textContent='きろく';$('cancel').hidden=true;$('del').hidden=true;$('del').textContent='削除'}
+$('tPay').onclick=()=>setType('pay');$('tLoan').onclick=()=>setType('loan');
+$('more').onclick=()=>{showAll=true;render()};
+$('cancel').onclick=()=>{resetForm();$('fmsg').textContent=''};
+$('list').addEventListener('click',e=>{
+  const li=e.target.closest('li[data-id]');if(!li)return;
+  const r=(entries||[]).find(x=>x.id===li.dataset.id);if(!r)return;
+  editing=r;delArm=false;setType(r.type);$('amt').value=r.amount;$('date').value=r.date;$('note').value=r.note||'';
+  $('formTitle').textContent='なおす';$('save').textContent='保存';$('cancel').hidden=false;$('del').hidden=false;$('del').textContent='削除';
+  $('formSec').scrollIntoView({behavior:'smooth'});
+});
+$('f').addEventListener('submit',async e=>{
+  e.preventDefault();if(!db){$('fmsg').textContent='まだ読み込み中です';return}
+  const amount=toInt($('amt').value);if(amount<=0){$('fmsg').textContent='金額を入れてね';return}
+  const wasEdit=!!editing;
+  $('save').disabled=true;
+  try{await rpc('kk_save_entry',{p_id:editing?editing.id:null,p_type:type,p_amount:amount,p_date:$('date').value||today(),p_note:$('note').value.trim()});$('fmsg').textContent=wasEdit?'なおしました':'きろくしました';resetForm();await load()}
+  catch(err){$('fmsg').textContent='保存に失敗しました：'+(err&&err.message||err)}
+  finally{$('save').disabled=false}
+});
+$('del').onclick=async()=>{
+  if(!editing||!db)return;
+  if(!delArm){delArm=true;$('del').textContent='本当に削除？';return}
+  try{await rpc('kk_delete_entry',{p_id:editing.id});$('fmsg').textContent='削除しました';resetForm();await load()}
+  catch(err){$('fmsg').textContent='削除に失敗しました：'+(err&&err.message||err)}
+};
+
+function recRow(r={}){const d=document.createElement('div');d.className='rec';d.innerHTML=`<label>名前<input class="rn" value="${esc(r.name||'')}"></label><label>金額<input class="ra" inputmode="numeric" value="${esc(r.amount||'')}"></label><label>開始月<input class="rs" type="month" value="${esc(r.start||'')}"></label><label>終了月<input class="re" type="month" value="${esc(r.end||'')}"></label><button type="button">この行を消す</button>`;d.querySelector('button').onclick=()=>d.remove();return d}
+function fillCfg(){const c=cfg||DEF;$('cTarget').value=c.target;$('cStart').value=c.start||'';const box=$('recs');box.innerHTML='';for(const r of c.recurring||[])box.appendChild(recRow(r))}
+$('addRec').onclick=()=>$('recs').appendChild(recRow({start:curYM()}));
+$('saveCfg').onclick=async()=>{
+  if(!db||!cfgLoaded){$('cmsg').textContent='まだ読み込み中です';return}
+  const recurring=[...$('recs').querySelectorAll('.rec')].map(d=>({name:d.querySelector('.rn').value.trim(),amount:toInt(d.querySelector('.ra').value),start:d.querySelector('.rs').value,end:d.querySelector('.re').value})).filter(r=>r.amount>0&&r.start);
+  try{await rpc('kk_set_config',{p_data:{target:toInt($('cTarget').value),start:$('cStart').value,recurring}});$('cmsg').textContent='保存しました';cfg=null;await load(true)}
+  catch(err){$('cmsg').textContent='保存に失敗しました：'+(err&&err.message||err)}
+};
+
+async function load(force){
+  try{const d=await rpc('kk_get',{});db=true;cfgLoaded=true;$('status').textContent='';
+    entries=(d.entries||[]).map(x=>({id:String(x.id),type:x.type==='loan'?'loan':'pay',amount:toInt(x.amount),date:String(x.date||''),note:x.note||''}));
+    cfg=d.config||null;if(force||!$('cfgBox').open)fillCfg();render();$('gate').hidden=true;$('app').hidden=false}
+  catch(err){if(err.status===401){try{localStorage.removeItem('kk_key')}catch(e){}showGate('合言葉がちがいます')}else{$('gate').hidden=true;$('app').hidden=false;$('status').textContent='読み込みに失敗しました。通信状況を確認してください。'}}
+}
+function showGate(msg){$('app').hidden=true;$('gate').hidden=false;$('gmsg').textContent=msg||''}
+$('gform').addEventListener('submit',e=>{e.preventDefault();KEY=$('gkey').value.trim();if(!KEY)return;try{localStorage.setItem('kk_key',KEY)}catch(x){}history.replaceState(null,'','#k='+encodeURIComponent(KEY));load(true)});
+resetForm();fillCfg();
+{const m=location.hash.match(/k=([^&]+)/);let ls='';try{ls=localStorage.getItem('kk_key')||''}catch(e){}
+ KEY=m?decodeURIComponent(m[1]):ls;
+ if(KEY){try{localStorage.setItem('kk_key',KEY)}catch(e){}if(!m)history.replaceState(null,'','#k='+encodeURIComponent(KEY));load(true)}else showGate()}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&KEY&&db)load()});
+setInterval(()=>{if(!document.hidden&&KEY&&db&&!editing)load()},20000);
+}
+</script>
+</body>
+</html>
